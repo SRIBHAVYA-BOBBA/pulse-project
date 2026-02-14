@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- Required meta tags -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <title>Welcome</title>
+    <style>
+      .mood-option.mood-highlighted { background: rgba(25, 135, 84, 0.12); border: 1px solid rgba(25, 135, 84, 0.5); }
+      .focus-card { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+      .focus-card:hover { transform: translateY(-4px); box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12) !important; }
+      .focus-card .bi { font-size: 2rem; opacity: 0.9; }
+      /* Connection Sidebar */
+      #connection-sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 1040; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; }
+      #connection-sidebar-overlay.show { opacity: 1; visibility: visible; }
+      #connection-sidebar { position: fixed; top: 0; right: 0; width: 100%; max-width: 400px; height: 100%; z-index: 1050; transform: translateX(100%); transition: transform 0.3s ease; }
+      #connection-sidebar.open { transform: translateX(0); }
+      #connection-sidebar .sidebar-inner { height: 100%; background: #fff; box-shadow: -4px 0 20px rgba(0,0,0,0.15); display: flex; flex-direction: column; overflow: hidden; }
+      #connection-sidebar .chat-messages { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+      #connection-sidebar .msg-bubble { max-width: 85%; padding: 0.6rem 1rem; border-radius: 1rem; font-size: 0.95rem; }
+      #connection-sidebar .msg-bubble.sent { align-self: flex-end; background: #0d6efd; color: #fff; border-bottom-right-radius: 0.25rem; }
+      #connection-sidebar .msg-bubble.received { align-self: flex-start; background: #e9ecef; color: #212529; border-bottom-left-radius: 0.25rem; }
+      #connection-sidebar .msg-time { font-size: 0.7rem; opacity: 0.8; margin-top: 0.2rem; }
+      #connection-sidebar .user-item { cursor: pointer; padding: 0.75rem 1rem; border-radius: 0.5rem; transition: background 0.2s; }
+      #connection-sidebar .user-item:hover { background: #f8f9fa; }
+      #connection-sidebar .user-tag { font-size: 0.8rem; color: #6c757d; }
+    </style>
+  </head>
+  <body>
+    <!-- Nickname Modal -->
+    <div class="modal fade" id="nickname-modal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="nickname-modal-label" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="nickname-modal-label">Welcome! Enter your nickname</h5>
+          </div>
+          <div class="modal-body">
+            <form id="nickname-form">
+              <div class="mb-3">
+                <label for="nickname-input" class="form-label">Nickname</label>
+                <input type="text" class="form-control" id="nickname-input" placeholder="Enter a unique nickname" required minlength="1" maxlength="50" autocomplete="off">
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Continue</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Welcome Screen -->
+    <div class="min-vh-100 d-flex flex-column align-items-center justify-content-center position-relative">
+      <button type="button" id="reset-profile-btn" class="btn btn-outline-secondary btn-sm position-absolute top-0 end-0 m-3" title="Reset profile (testing)">Reset profile</button>
+      <h1 class="display-4 fw-bold mb-3">Welcome<span id="welcome-nickname"></span>!</h1>
+      <p id="welcome-subtitle" class="lead text-muted mb-2">Start your day with a quick check-in.</p>
+      <p id="checkin-count" class="text-muted small mb-4"></p>
+      <a href="#daily-checkin" class="btn btn-primary btn-lg">Daily Check-in</a>
+    </div>
+
+    <!-- Daily Check-in Section -->
+    <section id="daily-checkin" class="min-vh-100 d-flex flex-column align-items-center justify-content-center bg-light py-5">
+      <div class="container">
+        <div class="row justify-content-center">
+          <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow-sm border-0">
+              <div class="card-body p-4 p-md-5">
+                <p id="checkin-date" class="text-muted small mb-2"></p>
+                <div id="checkin-form-container">
+                  <p class="text-muted small mb-2">Step 1 of 2</p>
+                  <div id="checkin-message" class="alert alert-success py-2 small mb-3 d-none" role="status"></div>
+                  <h2 class="h4 card-title mb-4">How is your mood today?</h2>
+                  <form id="mood-form">
+                    <div class="mb-3">
+                      <div class="form-check py-2 rounded mood-option" data-mood="good">
+                        <input class="form-check-input" type="radio" name="mood" id="mood-good" value="good">
+                        <label class="form-check-label" for="mood-good">Good</label>
+                      </div>
+                      <div class="form-check py-2 rounded mood-option" data-mood="normal">
+                        <input class="form-check-input" type="radio" name="mood" id="mood-normal" value="normal">
+                        <label class="form-check-label" for="mood-normal">Normal</label>
+                      </div>
+                      <div class="form-check py-2 rounded mood-option" data-mood="bad">
+                        <input class="form-check-input" type="radio" name="mood" id="mood-bad" value="bad">
+                        <label class="form-check-label" for="mood-bad">Bad</label>
+                      </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mt-3" id="submit-btn">Submit</button>
+                  </form>
+                </div>
+                <div id="focus-area-section" class="d-none">
+                  <p class="text-muted small mb-2">Step 2 of 2</p>
+                  <h2 class="h4 card-title mb-4">Where shall we begin today, <span id="focus-nickname"></span>?</h2>
+                  <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-4">
+                      <div class="card h-100 shadow-sm focus-card border-0" id="btn-connection" role="button" tabindex="0">
+                        <div class="card-body d-flex flex-column align-items-center justify-content-center py-4">
+                          <i class="bi bi-people-fill text-primary mb-2"></i>
+                          <span class="fw-semibold">Connection</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                      <div class="card h-100 shadow-sm focus-card border-0" id="btn-communication" role="button" tabindex="0">
+                        <div class="card-body d-flex flex-column align-items-center justify-content-center py-4">
+                          <i class="bi bi-chat-dots-fill text-primary mb-2"></i>
+                          <span class="fw-semibold">Communication</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                      <div class="card h-100 shadow-sm focus-card border-0" id="btn-mental-wellbeing" role="button" tabindex="0">
+                        <div class="card-body d-flex flex-column align-items-center justify-content-center py-4">
+                          <i class="bi bi-heart-pulse-fill text-primary mb-2"></i>
+                          <span class="fw-semibold">Mental Wellbeing</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="connection-content" class="d-none"></div>
+                  <div id="communication-content" class="d-none">
+                    <div id="communication-form-view">
+                      <h3 class="h5 mb-3">Communication</h3>
+                      <p class="text-muted small mb-3">Small steps, practiced daily, build strong communication.</p>
+                      <form id="communication-form">
+                        <div class="mb-4">
+                          <label class="form-label fw-semibold">Where do you struggle most?</label>
+                          <div class="form-check">
+                            <input class="form-check-input" type="radio" name="struggle" id="struggle-group" value="group_discussions">
+                            <label class="form-check-label" for="struggle-group">Group discussions</label>
+                          </div>
+                          <div class="form-check">
+                            <input class="form-check-input" type="radio" name="struggle" id="struggle-meeting" value="meeting_new_people">
+                            <label class="form-check-label" for="struggle-meeting">Meeting new people</label>
+                          </div>
+                          <div class="form-check">
+                            <input class="form-check-input" type="radio" name="struggle" id="struggle-friends" value="talking_with_friends">
+                            <label class="form-check-label" for="struggle-friends">Talking with friends</label>
+                          </div>
+                        </div>
+                        <div class="mb-4">
+                          <label class="form-label fw-semibold">What's hardest for you?</label>
+                          <div class="form-check">
+                            <input class="form-check-input" type="radio" name="hardest" id="hardest-starting" value="starting_conversations">
+                            <label class="form-check-label" for="hardest-starting">Starting conversations</label>
+                          </div>
+                          <div class="form-check">
+                            <input class="form-check-input" type="radio" name="hardest" id="hardest-keeping" value="keeping_conversations_going">
+                            <label class="form-check-label" for="hardest-keeping">Keeping conversations going</label>
+                          </div>
+                          <div class="form-check">
+                            <input class="form-check-input" type="radio" name="hardest" id="hardest-expressing" value="expressing_opinions">
+                            <label class="form-check-label" for="hardest-expressing">Expressing opinions</label>
+                          </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100" id="communication-get-tips-btn">Get tips</button>
+                      </form>
+                      <p class="text-muted small mt-3 mb-0">Try again tomorrow.</p>
+                    </div>
+                    <div id="communication-results-view" class="d-none">
+                      <div class="alert alert-success py-2 small mb-3">We'll remember your focus area for today.</div>
+                      <h3 class="h5 mb-3">Your tips for today</h3>
+                      <div id="communication-tips-list" class="mb-3"></div>
+                      <p class="text-muted small mb-2">Small steps, practiced daily, build strong communication.</p>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" id="communication-try-again-btn">Try again tomorrow</button>
+                    </div>
+                  </div>
+                  <div id="mental-wellbeing-content" class="d-none">
+                    <h3 class="h5 mb-3">Mental Wellbeing</h3>
+                    <p class="text-muted small mb-3">A quick self-check about how you’ve been feeling in the past week. Choose the option that fits best.</p>
+                    <div id="mental-wellbeing-form-view">
+                      <form id="mental-wellbeing-form">
+                        <div class="mb-4">
+                          <label class="form-label fw-semibold">In the past week, how often have you felt low or down?</label>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q1" value="0" id="q1-0"><label class="form-check-label" for="q1-0">Not at all</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q1" value="1" id="q1-1"><label class="form-check-label" for="q1-1">Several days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q1" value="2" id="q1-2"><label class="form-check-label" for="q1-2">More than half the days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q1" value="3" id="q1-3"><label class="form-check-label" for="q1-3">Nearly every day</label></div>
+                        </div>
+                        <div class="mb-4">
+                          <label class="form-label fw-semibold">How often have you felt anxious or worried about everyday things?</label>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q2" value="0" id="q2-0"><label class="form-check-label" for="q2-0">Not at all</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q2" value="1" id="q2-1"><label class="form-check-label" for="q2-1">Several days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q2" value="2" id="q2-2"><label class="form-check-label" for="q2-2">More than half the days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q2" value="3" id="q2-3"><label class="form-check-label" for="q2-3">Nearly every day</label></div>
+                        </div>
+                        <div class="mb-4">
+                          <label class="form-label fw-semibold">How often have you had trouble sleeping or felt unrested?</label>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q3" value="0" id="q3-0"><label class="form-check-label" for="q3-0">Not at all</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q3" value="1" id="q3-1"><label class="form-check-label" for="q3-1">Several days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q3" value="2" id="q3-2"><label class="form-check-label" for="q3-2">More than half the days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q3" value="3" id="q3-3"><label class="form-check-label" for="q3-3">Nearly every day</label></div>
+                        </div>
+                        <div class="mb-4">
+                          <label class="form-label fw-semibold">How often have you felt overwhelmed by tasks or responsibilities?</label>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q4" value="0" id="q4-0"><label class="form-check-label" for="q4-0">Not at all</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q4" value="1" id="q4-1"><label class="form-check-label" for="q4-1">Several days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q4" value="2" id="q4-2"><label class="form-check-label" for="q4-2">More than half the days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q4" value="3" id="q4-3"><label class="form-check-label" for="q4-3">Nearly every day</label></div>
+                        </div>
+                        <div class="mb-4">
+                          <label class="form-label fw-semibold">How often have you had little interest or motivation to do things you usually enjoy?</label>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q5" value="0" id="q5-0"><label class="form-check-label" for="q5-0">Not at all</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q5" value="1" id="q5-1"><label class="form-check-label" for="q5-1">Several days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q5" value="2" id="q5-2"><label class="form-check-label" for="q5-2">More than half the days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q5" value="3" id="q5-3"><label class="form-check-label" for="q5-3">Nearly every day</label></div>
+                        </div>
+                        <div class="mb-4">
+                          <label class="form-label fw-semibold">How often have you felt lonely or disconnected from people?</label>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q6" value="0" id="q6-0"><label class="form-check-label" for="q6-0">Not at all</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q6" value="1" id="q6-1"><label class="form-check-label" for="q6-1">Several days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q6" value="2" id="q6-2"><label class="form-check-label" for="q6-2">More than half the days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q6" value="3" id="q6-3"><label class="form-check-label" for="q6-3">Nearly every day</label></div>
+                        </div>
+                        <div class="mb-4">
+                          <label class="form-label fw-semibold">How often have you found it hard to focus or concentrate?</label>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q7" value="0" id="q7-0"><label class="form-check-label" for="q7-0">Not at all</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q7" value="1" id="q7-1"><label class="form-check-label" for="q7-1">Several days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q7" value="2" id="q7-2"><label class="form-check-label" for="q7-2">More than half the days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q7" value="3" id="q7-3"><label class="form-check-label" for="q7-3">Nearly every day</label></div>
+                        </div>
+                        <div class="mb-4">
+                          <label class="form-label fw-semibold">How often have you felt hopeful or positive about your day?</label>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q8" value="0" id="q8-0"><label class="form-check-label" for="q8-0">Not at all</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q8" value="1" id="q8-1"><label class="form-check-label" for="q8-1">Several days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q8" value="2" id="q8-2"><label class="form-check-label" for="q8-2">More than half the days</label></div>
+                          <div class="form-check"><input class="form-check-input" type="radio" name="q8" value="3" id="q8-3"><label class="form-check-label" for="q8-3">Nearly every day</label></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100" id="mental-wellbeing-submit-btn">Get my status</button>
+                      </form>
+                    </div>
+                    <div id="mental-wellbeing-results-view" class="d-none">
+                      <div class="alert mb-3 py-3" id="mental-wellbeing-status-alert" role="status"></div>
+                      <h4 class="h6 fw-semibold mb-2">Suggestions</h4>
+                      <ul id="mental-wellbeing-suggestions" class="mb-3"></ul>
+                      <p class="text-muted small mb-2" id="mental-wellbeing-disclaimer">This is not a medical diagnosis. It's a supportive self-check to encourage reflection and small actions.</p>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" id="mental-wellbeing-try-again-btn">Answer again</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Connection Sidebar Overlay -->
+    <div id="connection-sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Connection Sidebar -->
+    <aside id="connection-sidebar" aria-label="Connection panel">
+      <div class="sidebar-inner">
+        <div class="d-flex align-items-center justify-content-between border-bottom px-3 py-3">
+          <h5 class="mb-0 fw-semibold" id="connection-sidebar-title">Connection</h5>
+          <button type="button" class="btn btn-link btn-sm text-secondary p-0" id="connection-sidebar-close" aria-label="Close sidebar">
+            <i class="bi bi-x-lg fs-5"></i>
+          </button>
+        </div>
+
+        <div id="connection-users-list" class="flex-grow-1 overflow-auto p-3">
+          <p class="text-muted small mb-2">People you can connect with</p>
+          <div class="list-group list-group-flush">
+            <div class="user-item list-group-item list-group-item-action border-0 px-0" data-user-id="alex" data-user-name="Alex">
+              <div class="fw-semibold">Alex</div>
+              <div class="user-tag">stressed about exams</div>
+            </div>
+            <div class="user-item list-group-item list-group-item-action border-0 px-0" data-user-id="sam" data-user-name="Sam">
+              <div class="fw-semibold">Sam</div>
+              <div class="user-tag">new here</div>
+            </div>
+            <div class="user-item list-group-item list-group-item-action border-0 px-0" data-user-id="jordan" data-user-name="Jordan">
+              <div class="fw-semibold">Jordan</div>
+              <div class="user-tag">looking to talk</div>
+            </div>
+            <div class="user-item list-group-item list-group-item-action border-0 px-0" data-user-id="taylor" data-user-name="Taylor">
+              <div class="fw-semibold">Taylor</div>
+              <div class="user-tag">need a listening ear</div>
+            </div>
+            <div class="user-item list-group-item list-group-item-action border-0 px-0" data-user-id="riley" data-user-name="Riley">
+              <div class="fw-semibold">Riley</div>
+              <div class="user-tag">new here</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="connection-chat-view" class="d-none d-flex flex-column flex-grow-1 overflow-hidden">
+          <div class="border-bottom px-3 py-2 d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-link btn-sm text-secondary p-0" id="chat-back-btn" aria-label="Back to users">
+              <i class="bi bi-arrow-left"></i>
+            </button>
+            <span class="fw-semibold" id="chat-peer-name">Chat</span>
+          </div>
+          <div id="chat-messages" class="chat-messages"></div>
+          <form id="chat-send-form" class="p-3 border-top">
+            <div class="input-group">
+              <input type="text" class="form-control" id="chat-input" placeholder="Type a message..." autocomplete="off" maxlength="500">
+              <button type="submit" class="btn btn-primary" id="chat-send-btn">
+                <i class="bi bi-send-fill"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </aside>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js"></script>
+
+    <!-- Optional JavaScript; choose one of the two! -->
+
+    <!-- Option 1: Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+    <script src="script.js"></script>
+
+    <!-- Option 2: Separate Popper and Bootstrap JS -->
+    <!--
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js" integrity="sha384-IQsoLXl5PILFhosVNubq5LC7Qb9DXgDA9i+tQ8Zj3iwWAwPtgFTxbJ8NT4GN1R8p" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.min.js" integrity="sha384-cVKIPhGWiC2Al4u+LWgxfKTRIcfu0JTxR+EQDz/bgldoEyl4H0zUF0QKbrJ0EcQF" crossorigin="anonymous"></script>
+    -->
+  </body>
+</html>
